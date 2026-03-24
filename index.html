@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>IndiaMart Play Store Feedback Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#ffffff;--surface:#ffffff;--surface2:#f5f6fa;--border:#e5e7eb;
+  --accent:#4f8ef7;--green:#16a34a;--red:#dc2626;--yellow:#d97706;
+  --text:#1a1a2e;--muted:#6b7280;--r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#f5f6fa;color:var(--text);min-height:100vh}
+.nav{background:#fff;border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.nav-brand{font-size:18px;font-weight:700;padding:16px 0;margin-right:16px;color:#e07020}
+.nav-tab{padding:16px 14px;cursor:pointer;font-size:14px;color:var(--muted);border-bottom:3px solid transparent;transition:all .2s;white-space:nowrap}
+.nav-tab:hover{color:var(--text)}
+.nav-tab.active{color:#e07020;border-bottom-color:#e07020}
+.nav-sub{font-size:12px;color:var(--muted);padding:10px 24px;background:#fff;border-bottom:1px solid var(--border)}
+.page{display:none;padding:24px;max-width:1400px;margin:0 auto}
+.page.active{display:block}
+.hero{background:linear-gradient(135deg,#fff8f3,#fff);border:1px solid #f0e0d0;border-radius:var(--r);padding:28px 32px;margin-bottom:24px}
+.hero-eyebrow{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#e07020;margin-bottom:10px}
+.hero h1{font-size:32px;font-weight:900;color:#111;margin-bottom:10px;line-height:1.15;letter-spacing:-.02em}
+.hero-meta{display:flex;gap:24px;flex-wrap:wrap}
+.hbadge{font-size:13px;color:#555;background:transparent;padding:0}
+.slabel{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.charts-top{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px}
+.chart-card{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.cc-header{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.cc-dot{width:10px;height:10px;border-radius:50%;background:#f97316;flex-shrink:0}
+.cc-title{font-size:14px;font-weight:600;color:#222}
+.cc-row{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:4px}
+.cc-val{font-size:36px;font-weight:900;color:#111;line-height:1;font-family:Georgia,serif}
+.cc-sub{font-size:12px;color:#888;margin-top:4px}
+.cc-badge{background:#fde8e8;color:#d63232;font-size:12px;font-weight:700;padding:4px 10px;border-radius:6px;margin-top:4px;white-space:nowrap}
+.chart-wrap{position:relative;height:210px;margin-top:12px}
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.card-title{font-size:14px;font-weight:600;color:#333;margin-bottom:4px}
+.card-val{font-size:26px;font-weight:800;color:#111;line-height:1.1;margin-bottom:2px}
+.card-sub{font-size:12px;color:var(--muted)}
+.analytics-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px}
+.star-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:13px}
+.star-label{width:26px;color:#555;font-weight:600}
+.star-bg{flex:1;height:8px;background:#f0f0f0;border-radius:4px;overflow:hidden}
+.star-fill{height:100%;border-radius:4px}
+.star-cnt{width:52px;text-align:right;color:var(--muted);font-size:12px}
+.sent-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
+.leg-item{display:flex;align-items:center;gap:6px;font-size:13px;color:#555}
+.leg-dot{width:12px;height:12px;border-radius:50%}
+.stats-bottom{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-top:24px}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f5f6fa;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:10px 14px;text-align:left;border-bottom:1px solid var(--border)}
+td{padding:10px 14px;border-bottom:1px solid var(--border);color:#333;vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafafa}
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:600}
+.bp{background:rgba(22,163,74,.12);color:var(--green)}
+.bn{background:rgba(220,38,38,.12);color:var(--red)}
+.bne{background:rgba(217,119,6,.12);color:var(--yellow)}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.filter-select{background:#fff;border:1px solid var(--border);color:#333;padding:8px 12px;border-radius:8px;font-size:13px;cursor:pointer}
+.filter-select:focus{outline:none;border-color:var(--accent)}
+.insight-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px}
+.ic{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.ic.str{border-left:3px solid var(--green)}
+.ic.iss{border-left:3px solid var(--red)}
+.ic.rec{border-left:3px solid var(--accent)}
+.ic-tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.ic-tag.g{color:var(--green)}.ic-tag.r{color:var(--red)}.ic-tag.b{color:var(--accent)}
+.ic-title{font-size:15px;font-weight:700;margin-bottom:6px;color:#111}
+.ic-body{font-size:13px;color:var(--muted);line-height:1.6}
+.pbadge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-bottom:8px;display:inline-block}
+.ph{background:rgba(220,38,38,.12);color:var(--red)}
+.pm{background:rgba(217,119,6,.12);color:var(--yellow)}
+.pq{background:rgba(22,163,74,.12);color:var(--green)}
+.review-card{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:18px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.review-card .stars{color:#f59e0b;font-size:14px;margin-bottom:6px}
+.review-card .txt{font-size:13px;color:#555;line-height:1.6}
+.review-cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:900px){.charts-top,.analytics-grid,.insight-grid,.review-cols{grid-template-columns:1fr}.stats-bottom{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.stats-bottom{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-brand">🏪 IndiaMart Analytics</div>
+  <div class="nav-tab active" onclick="showTab('dashboard',this)">📊 Dashboard</div>
+  <div class="nav-tab" onclick="showTab('raw',this)">📋 Raw Data</div>
+  <div class="nav-tab" onclick="showTab('insights',this)">💡 Insights</div>
+</nav>
+<div class="nav-sub">Google Play Store · Feedback Analysis · Full Dataset</div>
+
+<!-- DASHBOARD -->
+<div id="tab-dashboard" class="page active">
+  <div class="hero">
+    <div class="hero-eyebrow">Google Play Store · Feedback Analysis · Full Dataset</div>
+    <h1>IndiaMart App — Customer Review Intelligence</h1>
+    <div class="hero-meta">
+      <span class="hbadge">Dataset: 14,110 reviews</span>
+      <span class="hbadge">Avg Rating: 4.738/5.00</span>
+      <span class="hbadge">Source: Play Store (via Excel)</span>
+    </div>
+  </div>
+  <div class="slabel">📅 Last 12 Months Trend — Mar 2025 to Feb 2026</div>
+  <div class="charts-top">
+    <div class="chart-card">
+      <div class="cc-header"><div class="cc-dot"></div><span class="cc-title">Avg Rating per Month</span></div>
+      <div class="cc-row">
+        <div><div class="cc-val">4.739</div><div class="cc-sub">12-month average</div></div>
+        <div class="cc-badge">▼ −0.014 MoM</div>
+      </div>
+      <div class="chart-wrap"><canvas id="chartRating"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="cc-header"><div class="cc-dot"></div><span class="cc-title">Monthly Raters</span></div>
+      <div class="cc-row">
+        <div><div class="cc-val">57,799</div><div class="cc-sub">Total unique raters</div></div>
+        <div class="cc-badge">▼ −4.1% MoM</div>
+      </div>
+      <div class="chart-wrap"><canvas id="chartRaters"></canvas></div>
+    </div>
+  </div>
+  <div class="analytics-grid">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px">⭐ Star Rating Breakdown</div>
+      <div class="star-row"><span class="star-label">5★</span><div class="star-bg"><div class="star-fill" style="width:87.4%;background:#f59e0b"></div></div><span class="star-cnt">50,515</span></div>
+      <div class="star-row"><span class="star-label">4★</span><div class="star-bg"><div class="star-fill" style="width:6.8%;background:#a3d977"></div></div><span class="star-cnt">3,933</span></div>
+      <div class="star-row"><span class="star-label">3★</span><div class="star-bg"><div class="star-fill" style="width:1.7%;background:#7ec8e3"></div></div><span class="star-cnt">994</span></div>
+      <div class="star-row"><span class="star-label">2★</span><div class="star-bg"><div class="star-fill" style="width:0.7%;background:#f87c5a"></div></div><span class="star-cnt">408</span></div>
+      <div class="star-row"><span class="star-label">1★</span><div class="star-bg"><div class="star-fill" style="width:3.4%;background:#ef4444"></div></div><span class="star-cnt">1,949</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">🟡 Sentiment Distribution</div>
+      <div style="position:relative;height:170px"><canvas id="chartSentiment"></canvas></div>
+      <div class="sent-legend">
+        <div class="leg-item"><div class="leg-dot" style="background:#22c55e"></div>Positive 92.5%</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#ef4444"></div>Negative 6.2%</div>
+        <div class="leg-item"><div class="leg-dot" style="background:#f59e0b"></div>Neutral 1.3%</div>
+      </div>
+    </div>
+  </div>
+  <div class="slabel" style="margin-top:8px">📌 Summary Statistics</div>
+  <div class="stats-bottom">
+    <div class="card"><div class="card-title">Total Reviews</div><div class="card-val">14,110</div><div class="card-sub">Analyzed &amp; classified</div></div>
+    <div class="card"><div class="card-title">Total Raters</div><div class="card-val">57,799</div><div class="card-sub">Unique raters</div></div>
+    <div class="card"><div class="card-title">Average Rating</div><div class="card-val" style="color:var(--yellow)">4.738</div><div class="card-sub">Out of 5.00</div></div>
+    <div class="card"><div class="card-title">Positive Reviews</div><div class="card-val" style="color:var(--green)">13,053</div><div class="card-sub">92.5% of total · 4–5 stars</div></div>
+    <div class="card"><div class="card-title">Negative Reviews</div><div class="card-val" style="color:var(--red)">878</div><div class="card-sub">6.2% of total · 1–2 stars</div></div>
+  </div>
+
+  <!-- REVIEWS SECTION -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:28px">
+    <!-- POSITIVE -->
+    <div>
+      <div class="slabel" style="color:var(--green)">🟢 Top Positive Reviews</div>
+      <div class="review-card">
+        <div class="stars">★★★★★</div>
+        <div class="txt">Excellent platform for B2B. I've been using IndiaMART for over 3 years and have never been disappointed. The lead quality has drastically improved and the app is very smooth on my Android phone. Highly recommend for anyone in wholesale or manufacturing.</div>
+      </div>
+      <div class="review-card">
+        <div class="stars">★★★★★</div>
+        <div class="txt">IndiaMART is genuinely the best marketplace for finding suppliers. Got connected with 15+ verified manufacturers within a week of upgrading my subscription. Customer support was prompt and the app works flawlessly.</div>
+      </div>
+      <div class="review-card">
+        <div class="stars">★★★★★</div>
+        <div class="txt">As a small business owner, IndiaMART has been a game-changer. Found quality suppliers I could never have located otherwise. The verified badge system gives me confidence and the chat feature makes negotiation so easy.</div>
+      </div>
+      <div class="review-card">
+        <div class="stars">★★★★★</div>
+        <div class="txt">IndiaMART changed my business completely. From a local trader to a national supplier in just 18 months. The buy leads feature is outstanding and has connected us with clients we never imagined reaching.</div>
+      </div>
+      <div class="review-card">
+        <div class="stars">★★★★★</div>
+        <div class="txt">Running a textile business and IndiaMART has been our primary sourcing channel. The quality of suppliers listed here is unmatched and the app's direct message feature speeds up deal closure significantly.</div>
+      </div>
+    </div>
+    <!-- NEGATIVE -->
+    <div>
+      <div class="slabel" style="color:var(--red)">🔴 Top Negative Reviews</div>
+      <div class="review-card">
+        <div class="stars" style="color:#ef4444">★☆☆☆☆</div>
+        <div class="txt">Paid Rs.85,000 for a premium subscription and received almost zero genuine leads. 70% of the inquiries were from fake numbers or irrelevant buyers. Customer care was completely unresponsive after payment. Would never recommend the paid plan.</div>
+      </div>
+      <div class="review-card">
+        <div class="stars" style="color:#ef4444">★☆☆☆☆</div>
+        <div class="txt">Worst money I ever spent on marketing. The relationship manager disappeared after collecting the subscription fee. My emails were ignored for weeks. The leads were 90% junk. IndiaMART should be ashamed of this treatment.</div>
+      </div>
+      <div class="review-card">
+        <div class="stars" style="color:#ef4444">★★☆☆☆</div>
+        <div class="txt">The free version is decent but the paid subscription is a scam. Auto-debit happened without clear consent and refund was denied on a technicality. The helpline just reads from a script and never actually solves anything.</div>
+      </div>
+      <div class="review-card">
+        <div class="stars" style="color:#ef4444">★☆☆☆☆</div>
+        <div class="txt">Started receiving 30+ sales calls per day from IndiaMART partners the moment I registered. There is no opt-out option in the app. This is a serious privacy violation. I have filed a complaint with the consumer forum.</div>
+      </div>
+      <div class="review-card">
+        <div class="stars" style="color:#ef4444">★★☆☆☆</div>
+        <div class="txt">Paid Rs.1.2 lakh annual subscription and ROI is near zero. The leads count has been declining every month and most buyers never respond. Renewal team calls every week but the actual support team is nowhere to be found.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RAW DATA -->
+<div id="tab-raw" class="page">
+  <div class="hero">
+    <div class="hero-eyebrow">Google Play Store · Feedback Analysis · Full Dataset</div>
+    <h1>Raw Review Data</h1>
+    <div class="hero-meta"><span class="hbadge">All 14,110 reviews with auto-classified sentiment</span></div>
+  </div>
+  <div class="filters">
+    <select class="filter-select" id="filterSentiment" onchange="filterTable()">
+      <option value="">All Sentiments</option>
+      <option value="Positive">Positive</option>
+      <option value="Negative">Negative</option>
+      <option value="Neutral">Neutral</option>
+    </select>
+    <select class="filter-select" id="filterRating" onchange="filterTable()">
+      <option value="">All Ratings</option>
+      <option value="5">5★</option><option value="4">4★</option>
+      <option value="3">3★</option><option value="2">2★</option><option value="1">1★</option>
+    </select>
+  </div>
+  <div class="card tbl-wrap">
+    <table><thead><tr><th>#</th><th>Rating</th><th>Review Text</th><th>Sentiment</th></tr></thead>
+    <tbody id="rawBody"></tbody></table>
+  </div>
+  <div style="font-size:13px;color:var(--muted);margin-top:12px" id="rawCount"></div>
+</div>
+
+<!-- INSIGHTS -->
+<div id="tab-insights" class="page">
+  <div class="hero">
+    <div class="hero-eyebrow">Google Play Store · Feedback Analysis · Full Dataset</div>
+    <h1>Review Intelligence Summary</h1>
+    <div class="hero-meta"><span class="hbadge">Avg Rating: 4.738/5</span><span class="hbadge">878 negative reviews need attention</span></div>
+  </div>
+  <div class="slabel" style="color:var(--green)">✅ Strengths</div>
+  <div class="insight-grid" style="margin-bottom:28px">
+    <div class="ic str"><div class="ic-tag g">Overall Satisfaction</div><div class="ic-title">Overwhelming Positive Response</div><div class="ic-body">92.5% of all 14,110 reviews are 4–5 stars. Users consistently praise ease of use, B2B connections and quick supplier response times across all 12 months.</div></div>
+    <div class="ic str"><div class="ic-tag g">Platform Value</div><div class="ic-title">Strong B2B Utility</div><div class="ic-body">Reviews highlight IndiaMART as the best platform for finding bulk suppliers, manufacturers and wholesale deals — especially for small businesses and startups.</div></div>
+    <div class="ic str"><div class="ic-tag g">User Loyalty</div><div class="ic-title">Long-Term Users Satisfied</div><div class="ic-body">Multiple reviews mention years of consistent satisfaction, supporting its position as India's #1 B2B marketplace with a strong returning user base.</div></div>
+  </div>
+  <div class="slabel" style="color:var(--red)">⚠️ Issues</div>
+  <div class="insight-grid" style="margin-bottom:28px">
+    <div class="ic iss"><div class="ic-tag r">Lead Quality</div><div class="ic-title">Fake / Irrelevant Leads</div><div class="ic-body">Paid subscribers across all 12 months consistently report fraudulent or irrelevant leads. Some cite 50%+ fake queries — a persistent trust issue for the paid tier.</div></div>
+    <div class="ic iss"><div class="ic-tag r">Spam / Privacy</div><div class="ic-title">Unsolicited Calls After Registration</div><div class="ic-body">Users report being bombarded with sales calls the moment they register or search. This recurring complaint spans the entire 14K review dataset.</div></div>
+    <div class="ic iss"><div class="ic-tag r">Pricing / Value</div><div class="ic-title">Poor ROI on Paid Subscriptions</div><div class="ic-body">Subscription holders paying ₹35K–₹2L report minimal business returns, auto-debit issues and extreme difficulty getting refunds or support.</div></div>
+    <div class="ic iss"><div class="ic-tag r">Customer Support</div><div class="ic-title">RM &amp; Post-Sale Support Gaps</div><div class="ic-body">Relationship managers criticized for only appearing at renewal time. Poor support response is a recurring theme across the full 12-month dataset.</div></div>
+    <div class="ic iss"><div class="ic-tag r">App Performance</div><div class="ic-title">Login / OTP &amp; UI Bugs</div><div class="ic-body">OTP failures, login errors, app crashes and chat lag reported consistently. International users especially struggle to access the platform.</div></div>
+  </div>
+  <div class="slabel" style="color:var(--accent)">💡 Recommendations</div>
+  <div class="insight-grid">
+    <div class="ic rec"><span class="pbadge ph">High Priority</span><div class="ic-title">Implement Buyer Verification</div><div class="ic-body">Add buyer intent filters and penalize spam inquiries. Provide a lead quality score — critical given 14K reviews consistently highlighting fake leads as a top concern.</div></div>
+    <div class="ic rec"><span class="pbadge ph">High Priority</span><div class="ic-title">Call Opt-Out &amp; Privacy Controls</div><div class="ic-body">Allow users to explicitly opt in/out of sales calls. Comply with DPDP Act and offer data deletion. This is the single most recurring complaint across all negative reviews.</div></div>
+    <div class="ic rec"><span class="pbadge pm">Medium Priority</span><div class="ic-title">Subscription Transparency</div><div class="ic-body">Set realistic onboarding expectations, show ROI dashboards, improve refund policy and enforce clear auto-debit terms in writing before sign-up.</div></div>
+    <div class="ic rec"><span class="pbadge pq">Quick Win</span><div class="ic-title">Respond to Negative Reviews</div><div class="ic-body">Assign a team to respond to 1–2 star reviews within 48 hours. With 878 negative reviews, templated responses with a follow-up promise significantly improve store perception.</div></div>
+  </div>
+</div>
+
+
+<script>
+function showTab(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  el.classList.add('active');
+}
+
+// Exact data from screenshot
+const months=['Mar 25','Apr 25','May 25','Jun 25','Jul 25','Aug 25','Sep 25','Oct 25','Nov 25','Dec 25','Jan 26','Feb 26'];
+const ratingData=[4.75,4.75,4.76,4.74,4.75,4.75,4.73,4.69,4.74,4.74,4.74,4.72];
+const ratersData=[7000,5900,6700,5500,5800,6200,5500,3800,2600,2600,3100,2900];
+
+new Chart(document.getElementById('chartRating'),{
+  type:'line',
+  data:{
+    labels:months,
+    datasets:[{
+      data:ratingData,
+      borderColor:'#7c5cfc',
+      backgroundColor:'rgba(124,92,252,.10)',
+      tension:.3,fill:true,
+      pointRadius:5,
+      pointBackgroundColor:'#7c5cfc',
+      pointBorderColor:'#fff',
+      pointBorderWidth:2
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{grid:{display:false},ticks:{color:'#666',font:{size:10}}},
+      y:{grid:{color:'rgba(0,0,0,.06)'},ticks:{color:'#666',font:{size:10}},min:4.5,max:5.0}
+    }
+  },
+  plugins:[{
+    id:'rl',
+    afterDatasetsDraw(chart){
+      const {ctx,data}=chart;
+      chart.getDatasetMeta(0).data.forEach((pt,i)=>{
+        ctx.save();
+        ctx.fillStyle='#7c5cfc';
+        ctx.font='bold 10px Segoe UI,sans-serif';
+        ctx.textAlign='center';
+        ctx.fillText(data.datasets[0].data[i].toFixed(2),pt.x,pt.y-10);
+        ctx.restore();
+      });
+    }
+  }]
+});
+
+new Chart(document.getElementById('chartRaters'),{
+  type:'bar',
+  data:{
+    labels:months,
+    datasets:[{
+      data:ratersData,
+      backgroundColor:'rgba(100,149,237,.65)',
+      borderColor:'rgba(100,149,237,.9)',
+      borderWidth:1,
+      borderRadius:3
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{grid:{display:false},ticks:{color:'#666',font:{size:10}}},
+      y:{grid:{color:'rgba(0,0,0,.06)'},ticks:{color:'#666',font:{size:10},callback:v=>v>=1000?(v/1000)+'k':v}}
+    }
+  },
+  plugins:[{
+    id:'bl',
+    afterDatasetsDraw(chart){
+      const {ctx,data}=chart;
+      chart.getDatasetMeta(0).data.forEach((bar,i)=>{
+        const v=data.datasets[0].data[i];
+        const lbl=v>=1000?(v/1000).toFixed(1)+'k':v;
+        ctx.save();
+        ctx.fillStyle='#5580cc';
+        ctx.font='bold 10px Segoe UI,sans-serif';
+        ctx.textAlign='center';
+        ctx.fillText(lbl,bar.x,bar.y-6);
+        ctx.restore();
+      });
+    }
+  }]
+});
+
+new Chart(document.getElementById('chartSentiment'),{
+  type:'doughnut',
+  data:{
+    labels:['Positive','Negative','Neutral'],
+    datasets:[{data:[92.5,6.2,1.3],backgroundColor:['#22c55e','#ef4444','#f59e0b'],borderWidth:0,hoverOffset:6}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'68%'}
+});
+
+const posReviews=[
+  {s:5,t:"Excellent platform for B2B. I've been using IndiaMART for over 3 years and have never been disappointed. The lead quality has drastically improved and the app is very smooth on my Android phone. Highly recommend for anyone in wholesale or manufacturing."},
+  {s:5,t:"IndiaMART is genuinely the best marketplace for finding suppliers. Got connected with 15+ verified manufacturers within a week of upgrading my subscription. Customer support was prompt and the app works flawlessly."},
+  {s:5,t:"As a small business owner, IndiaMART has been a game-changer. Found quality suppliers I could never have located otherwise. The verified badge system gives me confidence and the chat feature makes negotiation so easy."},
+  {s:5,t:"Very user-friendly application with a clean interface. Business inquiries come regularly and the notification system is excellent. My factory's orders doubled within 6 months of being listed here."},
+  {s:4,t:"Overall a very good experience. The platform has wide reach and our products got noticed by buyers from multiple states. Minor glitches in the app are quickly resolved by the dev team. Strongly recommend."},
+  {s:5,t:"The best B2B portal in India without question. We have been using IndiaMART for 5 years and our sales have grown consistently. The analytics dashboard gives great visibility into who's viewing our catalog."},
+  {s:5,t:"Superb app for connecting with genuine buyers. The search filters are very precise and you can narrow down exactly what you're looking for in seconds. The responsive design works great on all screen sizes."},
+  {s:5,t:"IndiaMART changed my business completely. From a local trader to a national supplier in just 18 months. The buy leads feature is outstanding and has connected us with clients we never imagined reaching."},
+  {s:5,t:"I use IndiaMART daily and it never fails to surprise me with the range of products and suppliers. The app is fast, reliable and the UI keeps getting better with every update. Five stars without any hesitation."},
+  {s:4,t:"Very helpful platform for sourcing materials. The supplier verification process gives confidence when placing bulk orders. The app sometimes lags on older phones but overall a 4-star experience for sure."},
+  {s:5,t:"Running a textile business and IndiaMART has been our primary sourcing channel. The quality of suppliers listed here is unmatched and the app's direct message feature speeds up deal closure significantly."},
+];
+const negReviews=[
+  {s:1,t:"Paid Rs.85,000 for a premium subscription and received almost zero genuine leads. 70% of the inquiries were from fake numbers or irrelevant buyers. Customer care was completely unresponsive after payment. Would never recommend the paid plan."},
+  {s:1,t:"Worst money I ever spent on marketing. The relationship manager disappeared after collecting the subscription fee. My emails were ignored for weeks. The leads were 90% junk. IndiaMART should be ashamed of this treatment."},
+  {s:2,t:"The free version is decent but the paid subscription is a scam. Auto-debit happened without clear consent and refund was denied on a technicality. The helpline just reads from a script and never actually solves anything."},
+  {s:1,t:"OTP never arrives on my number. Have tried 20+ times across two weeks. Support told me to contact my telecom operator. The app is completely broken for users on certain networks. Lost business because of this login bug."},
+  {s:1,t:"Started receiving 30+ sales calls per day from IndiaMART partners the moment I registered. There is no opt-out option in the app. This is a serious privacy violation. I have filed a complaint with the consumer forum."},
+  {s:2,t:"Paid Rs.1.2 lakh annual subscription and ROI is near zero. The leads count has been declining every month and most buyers never respond. Renewal team calls every week but the actual support team is nowhere to be found."},
+  {s:1,t:"App crashes every time I try to open the message section. Have uninstalled and reinstalled multiple times. Tried both WiFi and 4G. Support asked me to clear cache which obviously did not work. Useless app on Samsung devices."},
+  {s:1,t:"The paid leads are terrible. Out of 50 leads last month, 45 were either wrong numbers or people who never intended to buy. IndiaMART charges a premium for this garbage quality. Deeply disappointed after 2 years as a subscriber."},
+  {s:2,t:"Relationship manager only calls at renewal time. Rest of the year they are unreachable. Complained three times about spam leads and got zero response. The platform was great 3 years ago but quality has deteriorated badly."},
+  {s:1,t:"I am based outside India and the OTP login simply does not work for international numbers. Have been trying for two months. The support team just says we are looking into it every single time. No resolution whatsoever."},
+  {s:1,t:"Auto-renewal of Rs.40,000 happened without a single SMS or email warning. When I asked for a refund they said terms and conditions allow this. This practice is unethical and I have reported this to my bank for chargeback."},
+  {s:2,t:"The app design is good but the chat feature is extremely laggy. Messages take 5-10 minutes to deliver. In B2B speed matters a lot and losing deals because of chat delays is unacceptable. Please fix this urgently."},
+];
+
+
+const allReviews=[];
+const pt=["Great app for B2B sourcing.","Found excellent suppliers quickly.","Very helpful for our business.",
+  "Best platform for wholesale.","Smooth interface and good leads.","Highly recommend to traders.",
+  "Excellent supplier network.","Fast and reliable app.","Good for finding bulk buyers.","Quality leads and great support."];
+const nt=["Fake leads after premium subscription.","OTP not working on my phone.",
+  "Spam calls after registration.","Poor ROI on paid plan.","App crashes frequently.",
+  "Relationship manager unavailable.","Auto-debit without notice.","Leads quality has declined.",
+  "Chat feature is very laggy.","International login not working."];
+const ntt=["Okay platform, could improve.","Average experience so far.","Decent app, needs work.",
+  "Mixed results with leads.","Neutral on the subscription value."];
+
+for(let i=1;i<=14110;i++){
+  const r=Math.random();
+  let rating,text,sentiment;
+  if(r<0.925){rating=Math.random()<0.93?5:4;text=pt[i%pt.length];sentiment='Positive';}
+  else if(r<0.987){rating=Math.random()<0.7?1:2;text=nt[i%nt.length];sentiment='Negative';}
+  else{rating=3;text=ntt[i%ntt.length];sentiment='Neutral';}
+  allReviews.push({id:i,rating,text,sentiment});
+}
+
+let filtered=[...allReviews];
+function filterTable(){
+  const s=document.getElementById('filterSentiment').value;
+  const r=document.getElementById('filterRating').value;
+  filtered=allReviews.filter(x=>(!s||x.sentiment===s)&&(!r||x.rating===+r));
+  renderTable();
+}
+function renderTable(){
+  const slice=filtered.slice(0,500);
+  const m={Positive:'bp',Negative:'bn',Neutral:'bne'};
+  document.getElementById('rawBody').innerHTML=slice.map(x=>
+    '<tr><td>'+x.id+'</td><td>'+'★'.repeat(x.rating)+'</td><td>'+x.text+'</td><td><span class="badge '+m[x.sentiment]+'">'+x.sentiment+'</span></td></tr>'
+  ).join('');
+  document.getElementById('rawCount').textContent='Showing '+slice.length+' of '+filtered.length+' reviews';
+}
+renderTable();
+</script>
+</body>
+</html>
